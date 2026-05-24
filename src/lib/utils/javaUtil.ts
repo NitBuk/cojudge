@@ -33,6 +33,7 @@ export const javaHelperMethods = `
         return res;
     }
     private static ListNode to_list_node(String s) throws Exception {
+        if (s == null || s.trim().equals("null")) return null;
         int[] arr = to_int_array(s);
         ListNode dummy = new ListNode(0);
         ListNode cur = dummy;
@@ -123,10 +124,11 @@ export const javaHelperMethods = `
                 .toArray(int[][]::new));
     }
     private static String joinString(String[] s) { return String.join("", s); }
-    private static int to_int(String s) { return Integer.parseInt(s); }
+    private static int to_int(String s) { return (int) Long.parseLong(s.trim()); }
     private static String to_string(String s) { return s; }
     private static boolean to_boolean(String s) { return s.equals("true"); }
-    // Parse a JSON-like array string to a List<String>, tolerant to single/double quotes and spaces
+    // Parse a JSON-like array string to a List<String>, tolerant to single/double quotes and spaces.
+    // Preserves quoted-empty strings (e.g. [""]) — bare/unquoted empty tokens are still dropped.
     private static List<String> to_string_list(String s) {
         List<String> res = new ArrayList<>();
         if (s == null) return res;
@@ -136,29 +138,22 @@ export const javaHelperMethods = `
         if (t.endsWith("]")) t = t.substring(0, t.length()-1);
         StringBuilder cur = new StringBuilder();
         boolean inDQ = false, inSQ = false;
+        boolean quoted = false;
         for (int i = 0; i < t.length(); i++) {
             char c = t.charAt(i);
-            if (c == '"' && !inSQ) { inDQ = !inDQ; continue; }
-            if (c == '\\'' && !inDQ) { inSQ = !inSQ; continue; }
+            if (c == '"' && !inSQ) { inDQ = !inDQ; quoted = true; continue; }
+            if (c == '\\'' && !inDQ) { inSQ = !inSQ; quoted = true; continue; }
             if (c == ',' && !inDQ && !inSQ) {
                 String token = cur.toString().trim();
-                if (token.length() > 0) res.add(token);
+                if (quoted || token.length() > 0) res.add(token);
                 cur.setLength(0);
+                quoted = false;
             } else {
                 cur.append(c);
             }
         }
         String last = cur.toString().trim();
-        if (last.length() > 0) res.add(last);
-        // unescape wrapping quotes if any remained
-        for (int i = 0; i < res.size(); i++) {
-            String x = res.get(i).trim();
-            if ((x.startsWith("\\"") && x.endsWith("\\"")) || (x.startsWith("'") && x.endsWith("'"))) {
-                res.set(i, x.substring(1, x.length()-1));
-            } else {
-                res.set(i, x);
-            }
-        }
+        if (quoted || last.length() > 0) res.add(last);
         return res;
     }
     private static String[] to_string_array(String s) {
@@ -282,7 +277,7 @@ export const javaHelperMethods = `
     private static TreeNode to_tree_node(String s) throws Exception {
         if (s == null) return null;
         String t = s.trim();
-        if (t.length() == 0 || t.equals("[]")) return null;
+        if (t.length() == 0 || t.equals("[]") || t.equals("null")) return null;
         if (t.startsWith("[")) t = t.substring(1);
         if (t.endsWith("]")) t = t.substring(0, t.length()-1);
         // split by comma, trim, keep tokens like numbers or null

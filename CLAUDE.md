@@ -4,6 +4,8 @@
 
 Cojudge is an offline-first code judge built with SvelteKit and Docker. It provides a LeetCode-style environment for solving algorithmic problems without internet access.
 
+**This fork defaults to Python** for both the web UI editor and the `cojudge init` CLI. Personal Python solutions live under `solutions/python/<slug>.py`.
+
 ## Architecture
 
 ### Frontend

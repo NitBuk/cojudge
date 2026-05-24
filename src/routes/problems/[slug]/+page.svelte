@@ -127,6 +127,7 @@
     let isResizing = false;
     let workspaceElement: HTMLElement;
     let openedHints = new Set<number>([]);
+    let referenceOpen = false;
 
     let showSettings = false;
     let settingsContainer: HTMLElement | null = null;
@@ -657,6 +658,30 @@
                     </div>
                 {/each}
             {/if}
+
+            <div class="hint-item">
+                <button
+                    class="hint-header"
+                    on:click={() => (referenceOpen = !referenceOpen)}
+                >
+                    <span>Reference solution (Python)</span>
+                    <span class="chevron">{referenceOpen ? "▾" : "▸"}</span>
+                </button>
+                {#if referenceOpen}
+                    <div class="hint-body">
+                        {#if data.referencePython}
+                            <div class="reference-path">{data.referenceRelPath}</div>
+                            <pre class="reference-code"><code>{data.referencePython}</code></pre>
+                        {:else}
+                            <p class="reference-empty">
+                                No Python solution yet at <code>{data.referenceRelPath}</code>.
+                                Create one with:
+                            </p>
+                            <pre class="reference-code"><code>cojudge init {data.problem.id} --output {data.referenceRelPath}</code></pre>
+                        {/if}
+                    </div>
+                {/if}
+            </div>
         </div>
     </div>
 
@@ -1277,6 +1302,31 @@
     }
     .hint-body {
         padding: 0 var(--spacing-3) var(--spacing-3);
+    }
+    .reference-path {
+        font-size: 0.75rem;
+        opacity: 0.6;
+        margin-bottom: var(--spacing-2);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .reference-code {
+        background: rgba(0, 0, 0, 0.25);
+        padding: var(--spacing-2) var(--spacing-3);
+        border-radius: var(--border-radius-md);
+        overflow-x: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        margin: 0;
+        white-space: pre;
+    }
+    .reference-empty {
+        margin: 0 0 var(--spacing-2);
+        opacity: 0.85;
+    }
+    .reference-empty code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85rem;
     }
 
     .lang-dropdown-tabs-container {

@@ -941,16 +941,16 @@ async function handleInit(argsToUse) {
     process.exit(1);
   }
 
-  const lang = getParam("--lang");
+  const lang = getParam("--lang") || "python";
   const availableLangs = Object.keys(metadata.starterCode || {});
 
-  if (!lang) {
-    console.log(`Please specify a language using --lang <language>`);
-    console.log(`Available languages for '${slug}': ${availableLangs.join(", ")}`);
+  const starterCode = metadata.starterCode && metadata.starterCode[lang];
+
+  if (!starterCode) {
+    console.error(`Error: No starter code for language '${lang}' in problem '${slug}'.`);
+    console.error(`Available languages: ${availableLangs.join(", ")}`);
     process.exit(1);
   }
-
-  const starterCode = metadata.starterCode && metadata.starterCode[lang];
 
   const extMap = {
     java: ".java",
