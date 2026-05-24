@@ -30,7 +30,17 @@ export const load: PageServerLoad = async ({ params }) => {
             problem.hints = [];
         }
 
-        return { problem };
+        // Load reference Python solution from solutions/python/<slug>.py if present
+        const referenceRelPath = `solutions/python/${params.slug}.py`;
+        const referencePath = path.resolve(referenceRelPath);
+        let referencePython: string | null = null;
+        try {
+            referencePython = await fs.readFile(referencePath, 'utf-8');
+        } catch {
+            referencePython = null;
+        }
+
+        return { problem, referencePython, referenceRelPath };
     } catch (e) {
         throw error(404, 'Problem not found');
     }

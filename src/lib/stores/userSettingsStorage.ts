@@ -19,8 +19,8 @@ export interface UserSettings {
 const STORAGE_KEY = 'user-settings';
 
 const defaultSettings: UserSettings = {
-    preferredLanguage: 'java',
-    playgroundPreferredLanguage: 'java',
+    preferredLanguage: 'python',
+    playgroundPreferredLanguage: 'python',
     editorFontSize: 14,
     theme: 'light',
     vimMode: 'off',

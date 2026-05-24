@@ -1,5 +1,9 @@
 > Solve classic algorithmic problems without the internet or having to deal with installing runtimes. No discussion forum, no LLM assistant, not even the internet. Solve the curated list with just you, the problem and the judge.
 
+> **This fork is Python-first.** The web UI and `cojudge init` both default to Python. Every problem ships with a working Python solution under [`solutions/python/<slug>.py`](solutions/python/), and each problem page in the web UI has a collapsible **Reference solution (Python)** panel that shows that file (or a hint to create one if missing). Other languages still work — pick them from the editor or pass `--lang <lang>` to `cojudge init`.
+>
+> Fork-only fixes baked in: the Python runner now handles 2D-array and string-array inputs; the Java marker harness accepts `null` linked-list / tree returns, unsigned-32-bit ints, and quoted-empty strings.
+
 |![Web UI](/screenshots/lightmode.png) | ![CLI](/screenshots/cli.png) |
 |:---:|:---:|
 | localhost web | CLI |
@@ -62,7 +66,7 @@ cojudge
 | --- | --- |
 | `cojudge` | Start server & open browser |
 | `cojudge <slug> <file>` | Open specific problem in browser with local file |
-| `cojudge init <slug> [--lang <lang>] [--output <filename>]` | Initialize a problem file with starter code with filename. Fall back to, for example `solution.rs`, if `filename` is not provided |
+| `cojudge init <slug> [--lang <lang>] [--output <filename>]` | Initialize a problem file with starter code. `--lang` defaults to `python` in this fork; falls back to `solution.py` (or `Solution.<ext>` for Java/C++/C#) if `--output` is not provided |
 | `cojudge run <slug> <file>` | Run sample tests for a problem from CLI (require running Docker) |
 | `cojudge submit <slug> <file>`| Submit code for a problem from CLI (require running Docker) |
 | `cojudge run <file>` | Run a playground file from CLI (require running Docker) |
@@ -78,6 +82,23 @@ cojudge
 | `cojudge -h, --help` | Show help message |
 
 **Note:** You can browse problems and organize solutions without Docker. Docker is only required when you actually want to `Run` or `Submit` code, either from the web UI or CLI.
+
+### Python solutions
+
+All 66 problems have a working Python solution under [`solutions/python/<slug>.py`](solutions/python/). See [`solutions/python/README.md`](solutions/python/README.md) for the naming convention. Each problem page in the web UI shows the corresponding solution in a collapsible **Reference solution (Python)** panel below the hints.
+
+Run any solution from the CLI:
+
+```bash
+cojudge run two-sum solutions/python/two-sum.py
+cojudge submit two-sum solutions/python/two-sum.py
+```
+
+Start your own solution from scratch:
+
+```bash
+cojudge init two-sum --output my-two-sum.py
+```
 
 ### Manual Global Installation (If you prefer)
 If you'd rather install it globally via NPM and have the necessary permissions:

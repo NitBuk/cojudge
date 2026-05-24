@@ -145,4 +145,11 @@ test-results/**/*
 # User Progress Data
 .cojudge_progress.json
 
-build/**/*
+build/**/*.idea/
+
+# Local build output
+/build/
+
+# Python
+__pycache__/
+*.pyc

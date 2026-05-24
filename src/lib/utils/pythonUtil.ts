@@ -118,33 +118,87 @@ def read_tree_node(x: str) -> Optional[TreeNode]:
 
 `;
 
+// Convert a JS value into valid Python source. JSON syntax is mostly Python-valid;
+// we just need to translate null/true/false tokens outside string literals.
+function toPyLiteral(val: any): string {
+    const s = JSON.stringify(val);
+    if (s === undefined) return 'None';
+    let out = '';
+    let i = 0;
+    while (i < s.length) {
+        const ch = s[i];
+        if (ch === '"') {
+            out += ch; i++;
+            while (i < s.length) {
+                const c = s[i];
+                out += c;
+                if (c === '\\' && i + 1 < s.length) { out += s[i + 1]; i += 2; continue; }
+                i++;
+                if (c === '"') break;
+            }
+        } else if (s.startsWith('null', i))  { out += 'None';  i += 4; }
+        else if (s.startsWith('true', i))    { out += 'True';  i += 4; }
+        else if (s.startsWith('false', i))   { out += 'False'; i += 5; }
+        else { out += ch; i++; }
+    }
+    return out;
+}
+
+// Normalize a value to a JSON-string form (e.g. "[1,2,3]") for helpers like
+// to_list_node that parse a string. Strings are passed through as-is so test
+// data already in "[1,2,3]" form works.
+function toJsonStringArg(val: any): string {
+    const raw = typeof val === 'string' ? val : JSON.stringify(val);
+    return `'${raw.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+}
+
 export function pyGetFullParam(params: Param[], tc: any): string {
-    let parts: string[] = [];
+    const parts: string[] = [];
     for (const param of params) {
         const val = tc[param.name];
-        if (param.type === 'string') {
-            // preserve as Python string literal
-            const escaped = (val ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-            parts.push(`'${escaped}'`);
-        } else if (param.type === 'int_array') {
-            parts.push(`${val}`); // value is like "[1,2,3]"
-        } else if (param.type === 'int') {
-            parts.push(`${val}`);
-        } else if (param.type === 'boolean') {
-            parts.push(String(val) === 'true' ? 'True' : 'False');
-        } else if (param.type === 'list_node') {
-            const escaped = String(val ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-            parts.push(`to_list_node('${escaped}')`);
-        } else if (param.type === 'list_node_array') {
-            const escaped = String(val ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-            parts.push(`to_list_node_array('${escaped}')`);
-        } else if (param.type === 'tree_node') {
-            const escaped = String(val ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-            parts.push(`read_tree_node('${escaped}')`);
-        } else {
-            // default: pass as string literal
-            const escaped = String(val ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-            parts.push(`'${escaped}'`);
+        switch (param.type) {
+            case 'string': {
+                const s = String(val ?? '');
+                const escaped = s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                parts.push(`'${escaped}'`);
+                break;
+            }
+            case 'int':
+                parts.push(String(val));
+                break;
+            case 'boolean':
+                parts.push(String(val) === 'true' || val === true ? 'True' : 'False');
+                break;
+            case 'int_array':
+            case 'int_array_2d':
+            case 'int_list':
+            case 'int_list_2d':
+            case 'string_array':
+            case 'string_list':
+            case 'string_list_2d':
+            case 'char_array_2d': {
+                // If the test value is a string like "[1,2,3]", parse and re-emit so
+                // null/true/false tokens become Python equivalents.
+                let parsed: any = val;
+                if (typeof val === 'string') {
+                    try { parsed = JSON.parse(val); } catch { parsed = val; }
+                }
+                parts.push(toPyLiteral(parsed));
+                break;
+            }
+            case 'list_node':
+                parts.push(`to_list_node(${toJsonStringArg(val)})`);
+                break;
+            case 'list_node_array':
+                parts.push(`to_list_node_array(${toJsonStringArg(val)})`);
+                break;
+            case 'tree_node':
+                parts.push(`read_tree_node(${toJsonStringArg(val)})`);
+                break;
+            default: {
+                const escaped = String(val ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                parts.push(`'${escaped}'`);
+            }
         }
     }
     return parts.join(', ');
